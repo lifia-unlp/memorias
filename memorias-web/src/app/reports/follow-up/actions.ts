@@ -43,7 +43,6 @@ export async function getCurrentUserMember() {
 // Create a new follow-up item
 export async function createFollowUpItem(data: {
   title: string;
-  loggedById?: string;
   description?: string;
   category: "PUBLICATION" | "PROJECT" | "THESIS" | "SCHOLARSHIP";
   status?: "PLANNING" | "UNDER_EVALUATION" | "ACCEPTED" | "REJECTED" | "IN_PROGRESS" | "COMPLETED";
@@ -54,7 +53,6 @@ export async function createFollowUpItem(data: {
   scholarshipId?: string;
 }) {
   const session = await ensureActiveUser();
-  const loggedById = data.loggedById === undefined ? session.user.id : await validateReporter(data.loggedById);
   const initialStatus = data.status || "PLANNING";
 
   const item = await prisma.followUpItem.create({
@@ -84,7 +82,7 @@ export async function createFollowUpItem(data: {
       fromStatus: initialStatus,
       toStatus: initialStatus,
       notes: initialNote,
-      loggedById,
+      loggedById: session.user.id,
     },
   });
 
@@ -97,12 +95,9 @@ export async function createFollowUpItem(data: {
 export async function updateFollowUpItemStatus(
   itemId: string,
   status: "PLANNING" | "UNDER_EVALUATION" | "ACCEPTED" | "REJECTED" | "IN_PROGRESS" | "COMPLETED",
-  notes?: string,
-  reporterId?: string
+  notes?: string
 ) {
   const session = await ensureActiveUser();
-
-  const loggedById = reporterId === undefined ? session.user.id : await validateReporter(reporterId);
 
   const item = await prisma.followUpItem.findUnique({
     where: { id: itemId },
@@ -120,7 +115,7 @@ export async function updateFollowUpItemStatus(
         fromStatus: item.status,
         toStatus: status,
         notes: notes || null,
-        loggedById,
+        loggedById: session.user.id,
       },
     });
 

@@ -157,7 +157,6 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
   // History dialog states
   const [historyItem, setHistoryItem] = useState<FollowUpItem | null>(null);
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
-  const [reporterId, setReporterId] = useState<string | undefined>();
   const [editReporterId, setEditReporterId] = useState<string | undefined>();
   const [editHistoryNote, setEditHistoryNote] = useState("");
 
@@ -210,11 +209,10 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
     if (isSubmitting || !addingNewsItem) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpItemStatus(addingNewsItem.id, newStatus as any, newNoteText, reporterId);
+      const res = await updateFollowUpItemStatus(addingNewsItem.id, newStatus as any, newNoteText);
       if (res.success) {
         setAddingNewsItem(null);
         setNewNoteText("");
-        setReporterId(undefined);
         router.refresh();
       }
     } finally {
@@ -338,7 +336,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
                         ))}
                       </Stack>
                       <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: "wrap" }}>
-                        <Button size="small" onClick={() => { setAddingNewsItem(item); setNewStatus(item.status); setNewNoteText(""); setReporterId(undefined); }}>+ Add News</Button>
+                        <Button size="small" onClick={() => { setAddingNewsItem(item); setNewStatus(item.status); setNewNoteText(""); }}>+ Add News</Button>
                         <Button size="small" color="inherit" aria-label="Item actions" aria-haspopup="menu" onClick={(event) => setItemMenu({ anchor: event.currentTarget, item })} sx={{ color: "text.secondary", fontWeight: 400, textTransform: "none" }}>More</Button>
                       </Stack>
                       {item.description && <Box component="details" sx={{ mt: 1 }}><Typography component="summary" variant="body2" sx={{ cursor: "pointer", color: "text.secondary" }}>Description</Typography><Box sx={{ mt: 1 }}>{renderMarkdown(item.description)}</Box></Box>}
@@ -383,7 +381,6 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
               <MenuItem value="COMPLETED">Completed/Finished/Published</MenuItem>
             </Select>
           </FormControl>
-          <ReporterSelect value={reporterId} onChange={setReporterId} />
           <TextField
             fullWidth
             size="small"

@@ -529,3 +529,15 @@ Este documento de progreso registra el estado activo, hallazgos e hitos de entre
 * **Validation**: Se mantienen las 35 pruebas aprobadas y TypeScript sin errores de la implementación; revisión de whitespace antes del commit.
 * **Blocked items / questions**: Ninguno al preparar la entrega.
 * **Next Steps**: Verificar el selector con datos reales durante una reunión y recoger comentarios de uso.
+
+### Simplificación del alta de novedades (2026-11-06)
+* **Accomplished**: Retirado `On behalf of` al crear el ítem y al agregar novedades en seguimiento y reunión. Las acciones de creación asignan siempre la cuenta logueada, sin aceptar una asignación alternativa. El selector se conserva únicamente al editar una entrada existente. Actualizados el glosario, la especificación y el manual en la wiki vecina.
+* **Validation**: 35 pruebas de seguimiento y reunión aprobadas, incluidas ausencia del selector al crear, atribución automática en servidor y cambio de persona al editar; TypeScript y whitespace sin errores.
+* **Blocked items / questions**: Ninguno. Cambios locales sin commit ni push.
+* **Next Steps**: Revisar la distribución del texto al agregar novedades y publicar los cambios de aplicación y wiki cuando se solicite.
+
+### Entrega de simplificación del alta (2026-11-06)
+* **Accomplished**: Revisados los cambios y preparada la entrega por commit y push a `origin/main` y a `origin/master` de la wiki por solicitud del usuario.
+* **Validation**: 35 pruebas aprobadas y TypeScript sin errores de la implementación; diff sin errores de whitespace antes del commit.
+* **Blocked items / questions**: Ninguno al preparar la entrega.
+* **Next Steps**: Verificar la comodidad del formulario de nuevas novedades durante una reunión real.

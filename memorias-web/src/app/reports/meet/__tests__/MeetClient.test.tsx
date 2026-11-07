@@ -179,9 +179,8 @@ describe("MeetClient component", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "+ Add News" }));
     fireEvent.change(screen.getByLabelText("Progress notes, news or meeting comments"), { target: { value: "Meeting decision" } });
-    await screen.findByRole("option", { name: "Bob Scientist" });
-    fireEvent.change(screen.getByLabelText("On behalf of"), { target: { value: "u2" } });
+    expect(screen.queryByLabelText("On behalf of")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Confirm News" }));
-    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("item-1", "IN_PROGRESS", "Meeting decision", "u2"));
+    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("item-1", "IN_PROGRESS", "Meeting decision"));
   });
 });

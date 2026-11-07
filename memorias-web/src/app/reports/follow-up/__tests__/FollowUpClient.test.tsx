@@ -26,21 +26,21 @@ async function chooseBob() {
 }
 describe("Follow-up delegation", () => {
   beforeEach(() => vi.clearAllMocks());
-  it("creates the initial update on behalf of the selected account", async () => {
+  it("creates the initial update without a reporter selector", async () => {
     render(<FollowUpClient {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Create Item" }));
     fireEvent.change(screen.getByLabelText("Title / Idea"), { target: { value: "New plan" } });
-    await chooseBob();
+    expect(screen.queryByLabelText("On behalf of")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create Item" }));
-    await waitFor(() => expect(createFollowUpItem).toHaveBeenCalledWith(expect.objectContaining({ title: "New plan", loggedById: "u2" })));
+    await waitFor(() => expect(createFollowUpItem).toHaveBeenCalledWith(expect.objectContaining({ title: "New plan" })));
   });
-  it("saves progress on behalf of another account", async () => {
+  it("saves progress without a reporter selector", async () => {
     render(<FollowUpClient {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
-    await chooseBob();
+    expect(screen.queryByLabelText("On behalf of")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Add progress notes or news"), { target: { value: "New note" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
-    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("i1", "PLANNING", "New note", "u2"));
+    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("i1", "PLANNING", "New note"));
   });
   it("shows On behalf of and changes the represented account in history", async () => {
     render(<FollowUpClient {...props} />);
