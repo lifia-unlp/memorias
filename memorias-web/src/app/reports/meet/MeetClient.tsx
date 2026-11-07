@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import ReporterSelect from "../follow-up/ReporterSelect";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Box,
@@ -156,7 +157,13 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
   // History dialog states
   const [historyItem, setHistoryItem] = useState<FollowUpItem | null>(null);
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [reporterId, setReporterId] = useState<string | undefined>();
+  const [editReporterId, setEditReporterId] = useState<string | undefined>();
   const [editHistoryNote, setEditHistoryNote] = useState("");
+
+  useEffect(() => {
+    setHistoryItem(previous => previous ? recentChanges.find(change => change.followUpItem.id === previous.id)?.followUpItem ?? null : null);
+  }, [recentChanges]);
 
   // Filtering changes by date range
   const filteredChanges = recentChanges.filter((ch) => {
@@ -189,7 +196,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
     if (isSubmitting || !editingChange) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpHistory(editingChange.id, editNotesText);
+      const res = await updateFollowUpHistory(editingChange.id, editNotesText, editReporterId);
       if (res.success) {
         setEditingChange(null);
         router.refresh();
@@ -203,10 +210,11 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
     if (isSubmitting || !addingNewsItem) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpItemStatus(addingNewsItem.id, newStatus as any, newNoteText);
+      const res = await updateFollowUpItemStatus(addingNewsItem.id, newStatus as any, newNoteText, reporterId);
       if (res.success) {
         setAddingNewsItem(null);
         setNewNoteText("");
+        setReporterId(undefined);
         router.refresh();
       }
     } finally {
@@ -218,7 +226,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpHistory(historyId, editHistoryNote);
+      const res = await updateFollowUpHistory(historyId, editHistoryNote, editReporterId);
       if (res.success) {
         setEditingHistoryId(null);
         router.refresh();
@@ -320,7 +328,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
                               {renderMarkdown(ch.notes?.trim() || null)}
                               {(groupBy === "type" || ch.fromStatus !== ch.toStatus) && (
                                 <Typography variant="caption" color="text.secondary">
-                                  {groupBy === "type" && `· ${ch.loggedBy?.name || ch.loggedBy?.email || "No reporter assigned"}`}
+                                  {groupBy === "type" && `· On behalf of ${ch.loggedBy?.name || ch.loggedBy?.email || "No reporter assigned"}`}
                                   {ch.fromStatus !== ch.toStatus && ` · ${STATUS_LABELS[ch.fromStatus as keyof typeof STATUS_LABELS] || ch.fromStatus} → ${STATUS_LABELS[ch.toStatus as keyof typeof STATUS_LABELS] || ch.toStatus}`}
                                 </Typography>
                               )}
@@ -330,7 +338,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
                         ))}
                       </Stack>
                       <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: "wrap" }}>
-                        <Button size="small" onClick={() => { setAddingNewsItem(item); setNewStatus(item.status); setNewNoteText(""); }}>+ Add News</Button>
+                        <Button size="small" onClick={() => { setAddingNewsItem(item); setNewStatus(item.status); setNewNoteText(""); setReporterId(undefined); }}>+ Add News</Button>
                         <Button size="small" color="inherit" aria-label="Item actions" aria-haspopup="menu" onClick={(event) => setItemMenu({ anchor: event.currentTarget, item })} sx={{ color: "text.secondary", fontWeight: 400, textTransform: "none" }}>More</Button>
                       </Stack>
                       {item.description && <Box component="details" sx={{ mt: 1 }}><Typography component="summary" variant="body2" sx={{ cursor: "pointer", color: "text.secondary" }}>Description</Typography><Box sx={{ mt: 1 }}>{renderMarkdown(item.description)}</Box></Box>}
@@ -345,7 +353,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
       )}
 
       <Menu anchorEl={noteMenu?.anchor} open={Boolean(noteMenu)} onClose={() => setNoteMenu(null)}>
-        <MenuItem onClick={() => { if (noteMenu) { setEditingChange(noteMenu.change); setEditNotesText(noteMenu.change.notes || ""); } setNoteMenu(null); }}>Edit note</MenuItem>
+        <MenuItem onClick={() => { if (noteMenu) { setEditingChange(noteMenu.change); setEditReporterId(undefined); setEditNotesText(noteMenu.change.notes || ""); } setNoteMenu(null); }}>Edit note</MenuItem>
         <MenuItem sx={{ color: "error.main" }} onClick={() => { if (noteMenu) void handleDeleteHistory(noteMenu.change.id); setNoteMenu(null); }}>Delete note</MenuItem>
       </Menu>
       <Menu anchorEl={itemMenu?.anchor} open={Boolean(itemMenu)} onClose={() => setItemMenu(null)}>
@@ -375,6 +383,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
               <MenuItem value="COMPLETED">Completed/Finished/Published</MenuItem>
             </Select>
           </FormControl>
+          <ReporterSelect value={reporterId} onChange={setReporterId} />
           <TextField
             fullWidth
             size="small"
@@ -402,6 +411,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
           <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 2, mt: 1.5 }}>
             Item: {editingChange?.followUpItem.title}
           </Typography>
+          <ReporterSelect value={editReporterId} onChange={setEditReporterId} existingLabel={editingChange?.loggedBy?.name || editingChange?.loggedBy?.email || "System"} />
           <TextField
             fullWidth
             size="small"
@@ -445,12 +455,13 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
                         sx={{ fontSize: "0.7rem", fontWeight: "bold" }}
                       />
                       <Typography variant="caption" color="text.secondary">
-                        By {h.loggedBy?.name || h.loggedBy?.email || "System"} on {new Date(h.meetingDate).toLocaleString()}
+                        On behalf of {h.loggedBy?.name || h.loggedBy?.email || "System"} on {new Date(h.meetingDate).toLocaleString()}
                       </Typography>
                     </Stack>
 
                     {isEditing ? (
                       <Box sx={{ mt: 1 }}>
+                        <ReporterSelect value={editReporterId} onChange={setEditReporterId} existingLabel={h.loggedBy?.name || h.loggedBy?.email || "System"} />
                         <TextField
                           fullWidth
                           size="small"
@@ -477,6 +488,7 @@ export default function MeetClient({ recentChanges }: MeetClientProps) {
                             onClick={() => {
                               setEditingHistoryId(h.id);
                               setEditHistoryNote(h.notes || "");
+                              setEditReporterId(undefined);
                             }}
                           >
                             Edit Note

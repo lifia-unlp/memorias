@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import {
+  getFollowUpReporters,
   createFollowUpItem,
   updateFollowUpItemStatus,
   archiveFollowUpItem,
@@ -30,6 +31,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
     },
     member: {
       findMany: vi.fn(),
@@ -296,5 +298,51 @@ describe("Follow-Up Server Actions", () => {
       });
       expect(result).toEqual({ success: true, item: { id: "item1" } });
     });
+  });
+});
+
+
+describe("On behalf of delegation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({ user: { id: "u1", active: true } });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u2", active: true } as any);
+  });
+  it("returns only active user identities and current account", async () => {
+    vi.mocked(prisma.user.findMany).mockResolvedValue([]);
+    expect(await getFollowUpReporters()).toEqual({ users: [], currentUserId: "u1" });
+    expect(prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { active: true }, select: { id: true, name: true, email: true },
+    }));
+  });
+  it("assigns the initial entry to the selected user", async () => {
+    vi.mocked(prisma.followUpItem.create).mockResolvedValue({ id: "item1" } as any);
+    await createFollowUpItem({ title: "Plan", category: "PROJECT", ownerIds: [], loggedById: "u2" });
+    expect(prisma.followUpHistory.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ loggedById: "u2" }) }));
+  });
+  it("assigns a new progress entry to the selected user", async () => {
+    vi.mocked(prisma.followUpItem.findUnique).mockResolvedValue({ id: "item1", status: "PLANNING" } as any);
+    const tx = { followUpHistory: { create: vi.fn() }, followUpItem: { update: vi.fn() } };
+    vi.mocked(prisma.$transaction).mockImplementation(async (cb: any) => cb(tx));
+    await updateFollowUpItemStatus("item1", "PLANNING", "Delegated", "u2");
+    expect(tx.followUpHistory.create).toHaveBeenCalledWith({ data: expect.objectContaining({ loggedById: "u2", notes: "Delegated" }) });
+  });
+  it("changes the represented user when editing", async () => {
+    await updateFollowUpHistory("h1", "Delegated", "u2");
+    expect(prisma.followUpHistory.update).toHaveBeenCalledWith({ where: { id: "h1" }, data: { notes: "Delegated", loggedById: "u2" } });
+  });
+  it.each([null, { active: false }])("rejects missing or inactive users before mutation", async user => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user as any);
+    await expect(updateFollowUpHistory("h1", "Note", "invalid")).rejects.toThrow("Select an active user");
+    await expect(updateFollowUpItemStatus("item1", "PLANNING", "Note", "invalid")).rejects.toThrow("Select an active user");
+    await expect(createFollowUpItem({ title: "Plan", category: "PROJECT", ownerIds: [], loggedById: "invalid" })).rejects.toThrow("Select an active user");
+    expect(prisma.followUpHistory.update).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.followUpItem.create).not.toHaveBeenCalled();
+  });
+  it("rejects unauthenticated delegation", async () => {
+    mockAuth.mockResolvedValue(null);
+    await expect(getFollowUpReporters()).rejects.toThrow("Unauthorized");
+    await expect(updateFollowUpHistory("h1", "Note", "u2")).rejects.toThrow("Unauthorized");
   });
 });

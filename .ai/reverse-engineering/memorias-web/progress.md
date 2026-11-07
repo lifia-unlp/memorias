@@ -511,3 +511,21 @@ Este documento de progreso registra el estado activo, hallazgos e hitos de entre
 ## Outstanding Questions & Blockers
 
 1. **Question**: We observed `SystemOption` is Compounded Unique on `[listName, value]`. We should verify all distinct option lists in use during Module H.
+
+### Consulta (2026-11-06): permisos de edición de novedades
+* **Accomplished**: [Observed] Revisados `updateFollowUpHistory`, `deleteFollowUpHistory` y los controles `Edit Note` de las pantallas de seguimiento y reunión. Las acciones requieren una sesión activa, sin comparar identidad con `loggedBy`; los controles tampoco restringen por autor. No se modificó código ni la wiki.
+* **Blocked items / questions**: Ninguno para responder la consulta; queda pendiente decidir la semántica de delegación.
+* **Next Steps**: Si se solicita implementar delegación, revisar los usos de `loggedBy` y acordar si se conserva la atribución original antes de modificar el comportamiento.
+
+### Delegación de presentación de novedades (2026-11-06)
+* **Accomplished**: Implementado selector `On behalf of` para la entrada inicial, nuevas novedades y edición de notas en seguimiento y reunión. `loggedBy` identifica ahora al [User](../../../memorias-wiki/Shared-Domain-Glossary.md#user) representado y encargado de presentar la novedad; no conserva necesariamente a quien escribió el texto. Validación de cuentas activas en servidor; creación por defecto a la cuenta actual y edición sin selección conserva la asignación previa. Conservadas fechas, permisos colaborativos y agrupación por email. Sin migración de base de datos.
+* **Documentation**: Actualizados glosario y especificación, y creado `Users-Manual.md` en el repositorio wiki vecino. La semántica se aplica a las asignaciones existentes sin alterar sus valores.
+* **Validation**: 35 pruebas de seguimiento y reunión aprobadas (acciones, selector, seguimiento, reunión y página); `tsc --noEmit` y comprobación de whitespace sin errores.
+* **Blocked items / questions**: Ninguno. Cambios locales, sin commit, push ni despliegue.
+* **Next Steps**: Revisar el selector en una reunión real y confirmar legibilidad con nombres reales; hacer commit y push de la aplicación y del repositorio wiki por separado.
+
+### Entrega de delegación de novedades (2026-11-06)
+* **Accomplished**: Revisado el conjunto de cambios y preparada su entrega mediante commit y push a `origin/main` para la aplicación y `origin/master` para la wiki, por solicitud del usuario.
+* **Validation**: Se mantienen las 35 pruebas aprobadas y TypeScript sin errores de la implementación; revisión de whitespace antes del commit.
+* **Blocked items / questions**: Ninguno al preparar la entrega.
+* **Next Steps**: Verificar el selector con datos reales durante una reunión y recoger comentarios de uso.

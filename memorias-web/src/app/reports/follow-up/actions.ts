@@ -13,6 +13,23 @@ export async function ensureActiveUser() {
   return session;
 }
 
+// Only expose the identity fields needed for delegation.
+export async function getFollowUpReporters() {
+  const session = await ensureActiveUser();
+  const users = await prisma.user.findMany({
+    where: { active: true },
+    select: { id: true, name: true, email: true },
+    orderBy: [{ name: "asc" }, { email: "asc" }],
+  });
+  return { users, currentUserId: session.user.id };
+}
+
+async function validateReporter(loggedById: string) {
+  const user = await prisma.user.findUnique({ where: { id: loggedById } });
+  if (!user?.active) throw new Error("Select an active user for On behalf of.");
+  return loggedById;
+}
+
 // Get the physical member linked to the active user
 export async function getCurrentUserMember() {
   const session = await ensureActiveUser();
@@ -26,6 +43,7 @@ export async function getCurrentUserMember() {
 // Create a new follow-up item
 export async function createFollowUpItem(data: {
   title: string;
+  loggedById?: string;
   description?: string;
   category: "PUBLICATION" | "PROJECT" | "THESIS" | "SCHOLARSHIP";
   status?: "PLANNING" | "UNDER_EVALUATION" | "ACCEPTED" | "REJECTED" | "IN_PROGRESS" | "COMPLETED";
@@ -36,6 +54,7 @@ export async function createFollowUpItem(data: {
   scholarshipId?: string;
 }) {
   const session = await ensureActiveUser();
+  const loggedById = data.loggedById === undefined ? session.user.id : await validateReporter(data.loggedById);
   const initialStatus = data.status || "PLANNING";
 
   const item = await prisma.followUpItem.create({
@@ -65,7 +84,7 @@ export async function createFollowUpItem(data: {
       fromStatus: initialStatus,
       toStatus: initialStatus,
       notes: initialNote,
-      loggedById: session.user.id,
+      loggedById,
     },
   });
 
@@ -78,9 +97,12 @@ export async function createFollowUpItem(data: {
 export async function updateFollowUpItemStatus(
   itemId: string,
   status: "PLANNING" | "UNDER_EVALUATION" | "ACCEPTED" | "REJECTED" | "IN_PROGRESS" | "COMPLETED",
-  notes?: string
+  notes?: string,
+  reporterId?: string
 ) {
   const session = await ensureActiveUser();
+
+  const loggedById = reporterId === undefined ? session.user.id : await validateReporter(reporterId);
 
   const item = await prisma.followUpItem.findUnique({
     where: { id: itemId },
@@ -98,7 +120,7 @@ export async function updateFollowUpItemStatus(
         fromStatus: item.status,
         toStatus: status,
         notes: notes || null,
-        loggedById: session.user.id,
+        loggedById,
       },
     });
 
@@ -280,12 +302,14 @@ export async function getActiveMembers() {
 }
 
 // Update the notes/news of a specific history log entry
-export async function updateFollowUpHistory(historyId: string, notes: string) {
+export async function updateFollowUpHistory(historyId: string, notes: string, loggedById?: string) {
   await ensureActiveUser();
+
+  if (loggedById !== undefined) await validateReporter(loggedById);
 
   const result = await prisma.followUpHistory.update({
     where: { id: historyId },
-    data: { notes: notes || null },
+    data: { notes: notes || null, ...(loggedById === undefined ? {} : { loggedById }) },
   });
 
   revalidatePath("/reports/follow-up");

@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 
 // Mock server actions
 vi.mock("../../follow-up/actions", () => ({
+  getFollowUpReporters: vi.fn().mockResolvedValue({ currentUserId: "u1", users: [{ id: "u1", name: "Alice Researcher", email: "alice@lifia.edu.ar" }, { id: "u2", name: "Bob Scientist", email: "bob@lifia.edu.ar" }] }),
   updateFollowUpItemStatus: vi.fn().mockResolvedValue({ success: true }),
   updateFollowUpHistory: vi.fn().mockResolvedValue({ success: true }),
   deleteFollowUpHistory: vi.fn().mockResolvedValue({ success: true }),
@@ -92,8 +93,8 @@ describe("MeetClient component", () => {
     expect(within(publications).getAllByRole("article")).toHaveLength(1);
     expect(within(publications).getByText("Started draft")).toBeInTheDocument();
     expect(within(publications).getByText("Reviewed the draft")).toBeInTheDocument();
-    expect(within(publications).getByText(/· Alice Researcher/)).toBeInTheDocument();
-    expect(within(publications).getByText(/· Bob Scientist/)).toBeInTheDocument();
+    expect(within(publications).getByText(/· On behalf of Alice Researcher/)).toBeInTheDocument();
+    expect(within(publications).getByText(/· On behalf of Bob Scientist/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Person reporting" }));
     expect(screen.getAllByText("Paper on Antigravity LLMs")).toHaveLength(2);
   });
@@ -156,6 +157,14 @@ describe("MeetClient component", () => {
     expect(screen.getByText("Next update")).toBeInTheDocument();
   });
 
+  it("moves an update to the represented person's group after refresh", () => {
+    const { rerender } = render(<MeetClient initialItems={[]} recentChanges={[sampleChanges[0]]} />);
+    expect(screen.getByRole("region", { name: "Alice Researcher" })).toBeInTheDocument();
+    rerender(<MeetClient initialItems={[]} recentChanges={[{ ...sampleChanges[0], loggedBy: sampleChanges[1].loggedBy }]} />);
+    expect(screen.queryByRole("region", { name: "Alice Researcher" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Bob Scientist" })).getByText("Started draft")).toBeInTheDocument();
+  });
+
   it("preserves note editing and adding news from the type view", async () => {
     render(<MeetClient initialItems={[]} recentChanges={[sampleChanges[0]]} />);
     fireEvent.click(screen.getByRole("button", { name: "Type" }));
@@ -163,12 +172,16 @@ describe("MeetClient component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Note actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit note" }));
     fireEvent.change(screen.getByLabelText("Progress news / update notes"), { target: { value: "Revised note" } });
+    await screen.findByRole("option", { name: "Bob Scientist" });
+    fireEvent.change(screen.getByLabelText("On behalf of"), { target: { value: "u2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Notes" }));
-    await waitFor(() => expect(updateFollowUpHistory).toHaveBeenCalledWith("hist-1", "Revised note"));
+    await waitFor(() => expect(updateFollowUpHistory).toHaveBeenCalledWith("hist-1", "Revised note", "u2"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "+ Add News" }));
     fireEvent.change(screen.getByLabelText("Progress notes, news or meeting comments"), { target: { value: "Meeting decision" } });
+    await screen.findByRole("option", { name: "Bob Scientist" });
+    fireEvent.change(screen.getByLabelText("On behalf of"), { target: { value: "u2" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm News" }));
-    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("item-1", "IN_PROGRESS", "Meeting decision"));
+    await waitFor(() => expect(updateFollowUpItemStatus).toHaveBeenCalledWith("item-1", "IN_PROGRESS", "Meeting decision", "u2"));
   });
 });

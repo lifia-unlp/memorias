@@ -1,5 +1,6 @@
 "use client";
 
+import ReporterSelect from "./ReporterSelect";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -171,6 +172,7 @@ export default function FollowUpClient({
 
   useEffect(() => {
     setItems(initialItems);
+    setHistoryItem(previous => previous ? initialItems.find(item => item.id === previous.id) ?? null : null);
   }, [initialItems]);
   
   // Sorting members
@@ -212,6 +214,9 @@ export default function FollowUpClient({
   // History dialog states
   const [historyItem, setHistoryItem] = useState<FollowUpItem | null>(null);
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [createReporterId, setCreateReporterId] = useState<string | undefined>();
+  const [reporterId, setReporterId] = useState<string | undefined>();
+  const [editReporterId, setEditReporterId] = useState<string | undefined>();
   const [editHistoryNote, setEditHistoryNote] = useState("");
 
   const router = useRouter();
@@ -223,6 +228,7 @@ export default function FollowUpClient({
     try {
       const payload: Parameters<typeof createFollowUpItem>[0] = {
         title: newTitle,
+        loggedById: createReporterId,
         description: newDesc || undefined,
         category: newCategory,
         status: newStatus,
@@ -278,9 +284,10 @@ export default function FollowUpClient({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpItemStatus(itemId, updateStatus, updateNote);
+      const res = await updateFollowUpItemStatus(itemId, updateStatus, updateNote, reporterId);
       if (res.success) {
         setUpdateNote("");
+        setReporterId(undefined);
         setExpandedId(null);
         router.refresh();
       }
@@ -309,7 +316,7 @@ export default function FollowUpClient({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const res = await updateFollowUpHistory(historyId, editHistoryNote);
+      const res = await updateFollowUpHistory(historyId, editHistoryNote, editReporterId);
       if (res.success) {
         setEditingHistoryId(null);
         router.refresh();
@@ -457,7 +464,7 @@ export default function FollowUpClient({
               />
               <Button
                 variant="contained"
-                onClick={() => setIsCreateOpen(true)}
+                onClick={() => { setCreateReporterId(undefined); setIsCreateOpen(true); }}
                 sx={{ borderRadius: 2, fontWeight: "bold" }}
               >
                 Create Item
@@ -549,7 +556,7 @@ export default function FollowUpClient({
                                   <Box>
                                     {renderMarkdown(latestUpdate.notes)}
                                     <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-                                      Logged by {latestUpdate.loggedBy?.name || latestUpdate.loggedBy?.email || "System"} on {new Date(latestUpdate.meetingDate).toLocaleString()}
+                                      On behalf of {latestUpdate.loggedBy?.name || latestUpdate.loggedBy?.email || "System"} on {new Date(latestUpdate.meetingDate).toLocaleString()}
                                     </Typography>
                                     <Button
                                       size="small"
@@ -586,6 +593,7 @@ export default function FollowUpClient({
                                         setExpandedId(item.id);
                                         setUpdateStatus(item.status);
                                         setUpdateNote("");
+        setReporterId(undefined);
                                       }
                                     }}
                                   >
@@ -649,6 +657,7 @@ export default function FollowUpClient({
                                         <MenuItem value="COMPLETED">Completed/Finished/Published</MenuItem>
                                       </Select>
                                     </FormControl>
+                                    <ReporterSelect value={reporterId} onChange={setReporterId} />
                                     <TextField
                                       size="small"
                                       label="Add progress notes or news"
@@ -673,6 +682,7 @@ export default function FollowUpClient({
                                         onClick={() => {
                                           setExpandedId(null);
                                           setUpdateNote("");
+                                          setReporterId(undefined);
                                         }}
                                         disabled={isSubmitting}
                                       >
@@ -710,6 +720,7 @@ export default function FollowUpClient({
             onChange={(e) => setNewTitle(e.target.value)}
             sx={{ mb: 2, mt: 1 }}
           />
+          <ReporterSelect value={createReporterId} onChange={setCreateReporterId} />
           <TextField
             margin="dense"
             label="Short description or goal"
@@ -937,12 +948,13 @@ export default function FollowUpClient({
                         sx={{ fontSize: "0.7rem", fontWeight: "bold" }}
                       />
                       <Typography variant="caption" color="text.secondary">
-                        By {h.loggedBy?.name || h.loggedBy?.email || "System"} on {new Date(h.meetingDate).toLocaleString()}
+                        On behalf of {h.loggedBy?.name || h.loggedBy?.email || "System"} on {new Date(h.meetingDate).toLocaleString()}
                       </Typography>
                     </Stack>
 
                     {isEditing ? (
                       <Box sx={{ mt: 1 }}>
+                        <ReporterSelect value={editReporterId} onChange={setEditReporterId} existingLabel={h.loggedBy?.name || h.loggedBy?.email || "System"} />
                         <TextField
                           fullWidth
                           size="small"
@@ -969,6 +981,7 @@ export default function FollowUpClient({
                             onClick={() => {
                               setEditingHistoryId(h.id);
                               setEditHistoryNote(h.notes || "");
+                              setEditReporterId(undefined);
                             }}
                           >
                             Edit Note
