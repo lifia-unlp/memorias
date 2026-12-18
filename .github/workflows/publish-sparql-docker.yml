@@ -4,7 +4,60 @@ on:
   workflow_dispatch:
 
 jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run Python Unit, HTTP & SHACL Tests
+        working-directory: ./memorias-sparql
+        run: |
+          uv sync --frozen
+          uv run pytest -v
+          uv run ruff check src tests
+
+      - name: Build and Smoke-Test Fuseki 6.4.0 Image (Config + RDFS Inference)
+        run: |
+          docker build -f memorias-sparql/fuseki/Dockerfile -t memorias-fuseki:smoke memorias-sparql
+          docker run -d --name fuseki-smoke -p 3030:3030 memorias-fuseki:smoke
+
+          trap 'docker logs fuseki-smoke || true; docker rm -f fuseki-smoke || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3030/$/ping; then
+              echo ""
+              echo "Fuseki ping OK"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Fuseki failed to become ready"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          # Upload a bibo:AcademicArticle triple via Graph Store Protocol
+          curl -fsS -X PUT \
+            -H "Content-Type: text/turtle" \
+            --data '<https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/AcademicArticle> .' \
+            "http://127.0.0.1:3030/memorias/data?graph=https://sw.lifia.ar/memorias/graph/data"
+
+          # Verify unionDefaultGraph + live RDFS inference (AcademicArticle -> Document)
+          RESP=$(curl -fsS -X POST \
+            -H "Content-Type: application/sparql-query" \
+            -H "Accept: application/sparql-results+json" \
+            --data 'ASK { <https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/Document> }' \
+            http://127.0.0.1:3030/memorias/query)
+          echo "RDFS inference check response: $RESP"
+          echo "$RESP" | grep -q '"boolean" *: *true'
+
   build-and-push:
+    needs: smoke-test
     runs-on: ubuntu-latest
 
     steps:
