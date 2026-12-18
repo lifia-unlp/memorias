@@ -14,6 +14,21 @@ MEM = Namespace("https://sw.lifia.ar/memorias/ontology#")
 RES = Namespace("https://sw.lifia.ar/memorias/resource/")
 
 
+def test_normalize_database_url_strips_prisma_schema_param() -> None:
+    prisma_url = "postgresql://new_memorias:secret@postgres-db:5432/new_memorias?schema=public"
+    assert (
+        db.normalize_database_url(prisma_url)
+        == "postgresql://new_memorias:secret@postgres-db:5432/new_memorias"
+    )
+    mixed_url = (
+        "postgresql://user:pass@postgres-db:5432/new_memorias?schema=public&sslmode=require"
+    )
+    assert (
+        db.normalize_database_url(mixed_url)
+        == "postgresql://user:pass@postgres-db:5432/new_memorias?sslmode=require"
+    )
+
+
 def test_sql_queries_exclude_sensitive_and_unmapped_fields() -> None:
     forbidden = (
         "personalEmail",

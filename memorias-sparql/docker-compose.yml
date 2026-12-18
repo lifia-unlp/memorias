@@ -1,8 +1,6 @@
 services:
   memorias-fuseki:
-    build:
-      context: .
-      dockerfile: fuseki/Dockerfile
+    image: cientopolis/memorias-fuseki:latest
     container_name: memorias-fuseki
     restart: unless-stopped
     volumes:
@@ -16,9 +14,7 @@ services:
       - sparql-internal
 
   memorias-sparql:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: cientopolis/memorias-sparql:latest
     container_name: memorias-sparql
     restart: unless-stopped
     env_file:
@@ -33,9 +29,7 @@ services:
       - sparql-internal
 
   memorias-sparql-sync:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: cientopolis/memorias-sparql:latest
     container_name: memorias-sparql-sync
     restart: unless-stopped
     command: ["memorias-etl", "watch"]

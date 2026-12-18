@@ -7,6 +7,7 @@ phone, notes, featured, followUpItemId, or internal tables).
 import json
 from collections import defaultdict
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
 from psycopg.rows import dict_row
@@ -166,9 +167,19 @@ def _fetch_relation_map(
     return mapping
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Strip Prisma-specific query parameters (e.g. ?schema=public) rejected by psycopg/libpq."""
+    parts = urlsplit(database_url)
+    if not parts.query:
+        return database_url
+    filtered = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "schema"]
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(filtered), parts.fragment))
+
+
 def extract_from_postgres(database_url: str) -> ExtractedDataset:
     """Connect to PostgreSQL in read-only mode and extract all public entities."""
-    with psycopg.connect(database_url, row_factory=dict_row) as conn:
+    clean_url = normalize_database_url(database_url)
+    with psycopg.connect(clean_url, row_factory=dict_row) as conn:
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION READ ONLY")
 

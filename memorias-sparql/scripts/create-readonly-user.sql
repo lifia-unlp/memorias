@@ -1,6 +1,7 @@
 -- Create a dedicated least-privilege read-only PostgreSQL role for memorias-sparql.
--- Run as a PostgreSQL superuser against the `memorias` database:
---   docker exec -i memorias-db psql -U postgres -d memorias < scripts/create-readonly-user.sql
+-- Works on any target database (uses current_database() dynamically).
+-- Run as a PostgreSQL superuser against your Memorias database:
+--   docker exec -i postgres-db psql -U postgres -d new_memorias < create-readonly-user.sql
 --
 -- IMPORTANT: Replace 'CHANGE_ME_STRONG_PASSWORD' before executing in production.
 
@@ -9,11 +10,11 @@ BEGIN
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'memorias_ro') THEN
         CREATE ROLE memorias_ro LOGIN PASSWORD 'CHANGE_ME_STRONG_PASSWORD';
     END IF;
+    EXECUTE format('REVOKE ALL ON DATABASE %I FROM memorias_ro', current_database());
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO memorias_ro', current_database());
 END
 $$;
 
-REVOKE ALL ON DATABASE memorias FROM memorias_ro;
-GRANT CONNECT ON DATABASE memorias TO memorias_ro;
 GRANT USAGE ON SCHEMA public TO memorias_ro;
 
 -- Member: column-level SELECT strictly excluding personalEmail, institutionalEmail, phone, notes

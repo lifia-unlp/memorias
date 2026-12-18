@@ -35,24 +35,30 @@ uv run uvicorn memorias_sparql.server.app:app --reload --port 8001
 uv run memorias-etl export --include-ontology --output output/memorias.ttl
 ```
 
-## Despliegue en producción (Docker Compose + NPM)
+## Despliegue en producción (Docker Hub + Docker Compose + NPM)
 
-### 1. Crear el usuario PostgreSQL de solo lectura
-Editá la contraseña en `scripts/create-readonly-user.sql` y ejecutalo sobre la base `memorias`:
+El flujo es idéntico al de `memorias-web` y `memorias-copilot`: las imágenes se publican en Docker Hub con GitHub Actions y en la VM solo se necesitan `docker-compose.yml` y `.env`.
+
+### 1. Publicar las imágenes en Docker Hub
+Ejecutar manualmente en GitHub Actions el workflow **Publish SPARQL to Docker Hub** (`.github/workflows/publish-sparql-docker.yml`), que construye y sube (multi-arch `amd64`/`arm64`):
+- `cientopolis/memorias-sparql:latest`
+- `cientopolis/memorias-fuseki:latest`
+
+### 2. (Recomendado) Crear el usuario PostgreSQL de solo lectura
+Editá la contraseña en `scripts/create-readonly-user.sql` y ejecutalo sobre la base `new_memorias` en el contenedor `postgres-db`:
 
 ```bash
-docker exec -i memorias-db psql -U postgres -d memorias < memorias-sparql/scripts/create-readonly-user.sql
+docker exec -i postgres-db psql -U postgres -d new_memorias < create-readonly-user.sql
 ```
 
-Este rol (`memorias_ro`) tiene permisos únicamente de `SELECT` sobre las 5 tablas públicas, las 9 tablas M:N de Prisma y **a nivel de columna** sobre `"Member"` (excluyendo `personalEmail`, `institutionalEmail`, `phone` y `notes`).
+Este rol (`memorias_ro`) tiene permisos únicamente de `SELECT` sobre las 5 tablas públicas, las 9 tablas M:N de Prisma y **a nivel de columna** sobre `"Member"` (excluyendo `personalEmail`, `institutionalEmail`, `phone` y `notes`). *(También funciona si en `.env` usás el mismo `DATABASE_URL` de Prisma, ya que el ETL ejecuta `SET TRANSACTION READ ONLY` e ignora automáticamente `?schema=public`.)*
 
-### 2. Configurar `.env` y levantar los contenedores
+### 3. Configurar `.env` y levantar los contenedores en la VM
+En la VM solo copiás `docker-compose.yml` y creás `.env` a partir de `.env.example`:
+
 ```bash
-cd memorias-sparql
-cp .env.example .env
-# Completar DATABASE_URL con la contraseña de memorias_ro
-
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 Se levantan 3 servicios aislados por red:
