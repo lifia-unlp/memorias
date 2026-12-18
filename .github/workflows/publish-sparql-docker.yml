@@ -32,9 +32,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -49,7 +46,7 @@ jobs:
         with:
           context: ./memorias-sparql
           file: ./memorias-sparql/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             cientopolis/memorias-sparql:latest
@@ -62,7 +59,7 @@ jobs:
         with:
           context: ./memorias-sparql
           file: ./memorias-sparql/fuseki/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             cientopolis/memorias-fuseki:latest
