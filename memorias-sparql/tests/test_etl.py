@@ -1,10 +1,12 @@
 """Unit tests for ETL SQL privacy, RDF mapping, VoID generation, and Fuseki loader."""
 
 import httpx
+import pytest
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, FOAF, OWL, RDF, RDFS, SKOS, VOID, XSD
 
-from memorias_sparql.etl import db
+from memorias_sparql.config import Settings
+from memorias_sparql.etl import cli, db
 from memorias_sparql.etl.loader import put_default_graph, put_named_graph
 from memorias_sparql.etl.mapper import BIBO, VIVO, MemoriasRdfMapper
 from memorias_sparql.etl.models import ExtractedDataset
@@ -45,6 +47,7 @@ def test_sql_queries_exclude_sensitive_and_unmapped_fields() -> None:
             db._SQL_PROJECTS,
             db._SQL_THESES,
             db._SQL_SCHOLARSHIPS,
+            db._SQL_FINGERPRINT,
         ]
     )
     for col in forbidden:
@@ -226,3 +229,21 @@ def test_put_default_graph_sends_default_param(sample_dataset: ExtractedDataset)
 
     assert resp.status_code == 204
     assert "default=" in captured_url[0]
+
+
+def test_watch_loop_skips_sync_when_fingerprint_unchanged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fingerprints = iter(["fp-aaa", "fp-aaa", "fp-bbb"])
+    sync_calls: list[int] = []
+
+    monkeypatch.setattr(cli, "compute_db_fingerprint", lambda _url: next(fingerprints))
+    monkeypatch.setattr(
+        cli,
+        "sync_all",
+        lambda _settings: sync_calls.append(1) or {"data_triples": 10},
+    )
+    monkeypatch.setattr(cli.time, "sleep", lambda _secs: None)
+
+    cli.run_watch_loop(Settings(sync_interval_seconds=1), max_cycles=3)
+    assert len(sync_calls) == 2

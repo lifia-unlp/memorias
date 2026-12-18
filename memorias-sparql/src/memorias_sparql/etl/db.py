@@ -4,6 +4,7 @@ Explicitly selects only public columns (never personalEmail, institutionalEmail,
 phone, notes, featured, followUpItemId, or internal tables).
 """
 
+import hashlib
 import json
 from collections import defaultdict
 from typing import Any
@@ -174,6 +175,53 @@ def normalize_database_url(database_url: str) -> str:
         return database_url
     filtered = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "schema"]
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(filtered), parts.fragment))
+
+
+_SQL_FINGERPRINT = """
+SELECT 'Member' AS tbl, COUNT(id) AS cnt, MAX("updatedAt")::text AS max_upd FROM "Member"
+UNION ALL
+SELECT 'Publication', COUNT(id), MAX("updatedAt")::text FROM "Publication"
+UNION ALL
+SELECT 'Project', COUNT(id), MAX("updatedAt")::text FROM "Project"
+UNION ALL
+SELECT 'Thesis', COUNT(id), MAX("updatedAt")::text FROM "Thesis"
+UNION ALL
+SELECT 'Scholarship', COUNT(id), MAX("updatedAt")::text FROM "Scholarship"
+UNION ALL
+SELECT '_PublicationMembers', COUNT("A"), NULL FROM "_PublicationMembers"
+UNION ALL
+SELECT '_ProjectPublications', COUNT("A"), NULL FROM "_ProjectPublications"
+UNION ALL
+SELECT '_ThesisPublications', COUNT("A"), NULL FROM "_ThesisPublications"
+UNION ALL
+SELECT '_ProjectMembers', COUNT("A"), NULL FROM "_ProjectMembers"
+UNION ALL
+SELECT '_ThesisMembers', COUNT("A"), NULL FROM "_ThesisMembers"
+UNION ALL
+SELECT '_ProjectTheses', COUNT("A"), NULL FROM "_ProjectTheses"
+UNION ALL
+SELECT '_ScholarshipMembers', COUNT("A"), NULL FROM "_ScholarshipMembers"
+UNION ALL
+SELECT '_ProjectScholarships', COUNT("A"), NULL FROM "_ProjectScholarships"
+UNION ALL
+SELECT '_ThesisScholarships', COUNT("A"), NULL FROM "_ThesisScholarships"
+ORDER BY tbl
+"""
+
+
+def compute_db_fingerprint(database_url: str) -> str:
+    """Compute a lightweight SHA-256 fingerprint of public table counts and MAX(updatedAt)."""
+    clean_url = normalize_database_url(database_url)
+    with psycopg.connect(clean_url, row_factory=dict_row) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SET TRANSACTION READ ONLY")
+            cur.execute(_SQL_FINGERPRINT)
+            rows = [
+                {"tbl": r["tbl"], "cnt": int(r["cnt"]), "max_upd": r["max_upd"]}
+                for r in cur.fetchall()
+            ]
+    payload = json.dumps(rows, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def extract_from_postgres(database_url: str) -> ExtractedDataset:
