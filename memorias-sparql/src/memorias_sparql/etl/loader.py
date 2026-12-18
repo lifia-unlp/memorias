@@ -50,6 +50,34 @@ def put_named_graph(
         return resp
 
 
+def put_default_graph(
+    gsp_url: str,
+    graph: Graph,
+    *,
+    auth: tuple[str, str] | None = None,
+    timeout: float = 60.0,
+    client: httpx.Client | None = None,
+) -> httpx.Response:
+    """Atomically replace the default graph in Fuseki using HTTP PUT (?default)."""
+    payload = graph.serialize(format="turtle").encode("utf-8")
+    headers = {"Content-Type": "text/turtle; charset=utf-8"}
+
+    if client is not None:
+        resp = client.put(gsp_url, params={"default": ""}, content=payload, headers=headers)
+        resp.raise_for_status()
+        return resp
+
+    with httpx.Client(auth=auth, timeout=timeout) as managed_client:
+        resp = managed_client.put(
+            gsp_url,
+            params={"default": ""},
+            content=payload,
+            headers=headers,
+        )
+        resp.raise_for_status()
+        return resp
+
+
 def sync_all(settings: Settings, *, client: httpx.Client | None = None) -> dict[str, int]:
     """Run full ETL: extract from PostgreSQL, map to RDF, generate VoID, and load into Fuseki."""
     dataset = extract_from_postgres(settings.database_url)
@@ -88,10 +116,24 @@ def sync_all(settings: Settings, *, client: httpx.Client | None = None) -> dict[
         client=client,
     )
 
+    # Also materialize the union into the default graph so ja:DatasetRDFS serves
+    # full RDFS inference on default-graph queries without needing GRAPH clauses.
+    union_graph = Graph()
+    union_graph += ontology_graph
+    union_graph += data_graph
+    union_graph += void_graph
+    put_default_graph(
+        settings.fuseki_gsp_url,
+        union_graph,
+        auth=auth,
+        client=client,
+    )
+
     return {
         "ontology_triples": len(ontology_graph),
         "data_triples": len(data_graph),
         "void_triples": len(void_graph),
+        "default_union_triples": len(union_graph),
         "members": len(dataset.members),
         "publications": len(dataset.publications),
         "projects": len(dataset.projects),

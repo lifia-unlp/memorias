@@ -41,20 +41,33 @@ jobs:
             sleep 1
           done
 
-          # Upload a bibo:AcademicArticle triple via Graph Store Protocol
+          # Upload a bibo:AcademicArticle triple to named graph and default graph via GSP
+          TRIPLE='<https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/AcademicArticle> .'
           curl -fsS -X PUT \
             -H "Content-Type: text/turtle" \
-            --data '<https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/AcademicArticle> .' \
+            --data "$TRIPLE" \
             "http://127.0.0.1:3030/memorias/data?graph=https://sw.lifia.ar/memorias/graph/data"
+          curl -fsS -X PUT \
+            -H "Content-Type: text/turtle" \
+            --data "$TRIPLE" \
+            "http://127.0.0.1:3030/memorias/data?default"
 
-          # Verify unionDefaultGraph + live RDFS inference (AcademicArticle -> Document)
-          RESP=$(curl -fsS -X POST \
+          # Verify live RDFS inference (AcademicArticle -> Document) on both default and named graph
+          RESP_DEF=$(curl -fsS -X POST \
             -H "Content-Type: application/sparql-query" \
             -H "Accept: application/sparql-results+json" \
             --data 'ASK { <https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/Document> }' \
             http://127.0.0.1:3030/memorias/query)
-          echo "RDFS inference check response: $RESP"
-          echo "$RESP" | grep -q '"boolean" *: *true'
+          echo "Default graph RDFS inference: $RESP_DEF"
+          echo "$RESP_DEF" | grep -q '"boolean" *: *true'
+
+          RESP_NAMED=$(curl -fsS -X POST \
+            -H "Content-Type: application/sparql-query" \
+            -H "Accept: application/sparql-results+json" \
+            --data 'ASK { GRAPH <https://sw.lifia.ar/memorias/graph/data> { <https://sw.lifia.ar/memorias/resource/publication/smoke> a <http://purl.org/ontology/bibo/Document> } }' \
+            http://127.0.0.1:3030/memorias/query)
+          echo "Named graph RDFS inference: $RESP_NAMED"
+          echo "$RESP_NAMED" | grep -q '"boolean" *: *true'
 
   build-and-push:
     needs: smoke-test

@@ -8,7 +8,7 @@ RUN apk add --no-cache curl tar bash \
        | tar -xz --strip-components=1 -C /opt/fuseki \
     && apk del curl
 
-COPY fuseki/config.ttl /fuseki/configuration/memorias.ttl
+COPY fuseki/config.ttl /opt/fuseki/memorias-config.ttl
 COPY ontology/memorias.ttl /fuseki/ontology/memorias.ttl
 
 ENV FUSEKI_HOME=/opt/fuseki
@@ -17,4 +17,4 @@ ENV JAVA_OPTIONS="-Xmx512m -Xms128m"
 
 EXPOSE 3030
 
-CMD ["/opt/fuseki/fuseki-server", "--config=/fuseki/configuration/memorias.ttl"]
+CMD ["/opt/fuseki/fuseki-server", "--config=/opt/fuseki/memorias-config.ttl"]

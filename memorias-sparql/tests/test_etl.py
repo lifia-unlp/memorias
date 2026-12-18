@@ -5,7 +5,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, FOAF, OWL, RDF, RDFS, SKOS, VOID, XSD
 
 from memorias_sparql.etl import db
-from memorias_sparql.etl.loader import put_named_graph
+from memorias_sparql.etl.loader import put_default_graph, put_named_graph
 from memorias_sparql.etl.mapper import BIBO, VIVO, MemoriasRdfMapper
 from memorias_sparql.etl.models import ExtractedDataset
 from memorias_sparql.etl.void import build_void_graph
@@ -210,3 +210,19 @@ def test_put_named_graph_sends_valid_turtle_via_gsp(sample_dataset: ExtractedDat
     parsed = Graph()
     parsed.parse(data=captured["body"], format="turtle")
     assert len(parsed) == len(g)
+
+
+def test_put_default_graph_sends_default_param(sample_dataset: ExtractedDataset) -> None:
+    captured_url: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured_url.append(str(request.url))
+        return httpx.Response(204)
+
+    mapper = MemoriasRdfMapper()
+    g = mapper.build_graph(sample_dataset)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        resp = put_default_graph("http://fuseki:3030/memorias/data", g, client=client)
+
+    assert resp.status_code == 204
+    assert "default=" in captured_url[0]
