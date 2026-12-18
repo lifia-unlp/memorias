@@ -1,0 +1,62 @@
+services:
+  memorias-fuseki:
+    build:
+      context: .
+      dockerfile: fuseki/Dockerfile
+    container_name: memorias-fuseki
+    restart: unless-stopped
+    volumes:
+      - fuseki-data:/fuseki/databases
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3030/$$/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sparql-internal
+
+  memorias-sparql:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: memorias-sparql
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - FUSEKI_URL=http://memorias-fuseki:3030
+    depends_on:
+      memorias-fuseki:
+        condition: service_healthy
+    networks:
+      - proxy-network
+      - sparql-internal
+
+  memorias-sparql-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: memorias-sparql-sync
+    restart: unless-stopped
+    command: ["memorias-etl", "watch"]
+    env_file:
+      - .env
+    environment:
+      - FUSEKI_URL=http://memorias-fuseki:3030
+    depends_on:
+      memorias-fuseki:
+        condition: service_healthy
+    networks:
+      - db-network
+      - sparql-internal
+
+volumes:
+  fuseki-data:
+
+networks:
+  sparql-internal:
+    internal: true
+  proxy-network:
+    external: true
+  db-network:
+    external: true

@@ -1,0 +1,292 @@
+@prefix mem:     <https://sw.lifia.ar/memorias/ontology#> .
+@prefix vivo:    <http://vivoweb.org/ontology/core#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# Ontology Metadata (TBox)
+# =============================================================================
+
+<https://sw.lifia.ar/memorias/ontology>
+    a owl:Ontology ;
+    dcterms:title "Vocabulario Memorias LIFIA"@es ,
+                  "LIFIA Memorias Vocabulary"@en ;
+    dcterms:description "Extensión pragmática y mínima sobre VIVO-ISF, FOAF, BIBO, DCTerms y SKOS para publicar la actividad científica del LIFIA (UNLP) como Linked Open Data."@es ,
+                        "Pragmatic, minimal extension over VIVO-ISF, FOAF, BIBO, DCTerms, and SKOS to publish LIFIA (UNLP) research activity as Linked Open Data."@en ;
+    dcterms:creator <https://sw.lifia.ar/memorias/resource/organization/lifia> ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "0.1.0" ;
+    vann:preferredNamespacePrefix "mem" ;
+    vann:preferredNamespaceUri "https://sw.lifia.ar/memorias/ontology#" .
+
+# =============================================================================
+# RDFS Alignment Axioms for Reused External Classes
+# (Enables lightweight RDFS inference in Fuseki without loading full BFO/VIVO)
+# =============================================================================
+
+bibo:AcademicArticle  a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:ConferencePaper  a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:Book             a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:BookSection      a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:Thesis           a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:Report           a rdfs:Class ; rdfs:subClassOf bibo:Document .
+bibo:Proceedings      a rdfs:Class ; rdfs:subClassOf bibo:Document .
+
+vivo:ResearchOrganization a rdfs:Class ; rdfs:subClassOf foaf:Organization .
+vivo:University           a rdfs:Class ; rdfs:subClassOf foaf:Organization .
+vivo:FundingOrganization  a rdfs:Class ; rdfs:subClassOf foaf:Organization .
+vivo:Laboratory           a rdfs:Class ; rdfs:subClassOf vivo:ResearchOrganization .
+vivo:AcademicDepartment   a rdfs:Class ; rdfs:subClassOf foaf:Organization .
+
+# =============================================================================
+# Local Classes (mem:)
+# =============================================================================
+
+mem:ResearchMember
+    a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "Integrante del laboratorio"@es ,
+               "Laboratory Research Member"@en ;
+    rdfs:comment "Persona registrada como integrante actual o histórico del laboratorio en Memorias."@es ,
+                 "Person registered as a current or former member of the laboratory in Memorias."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:Scholarship
+    a owl:Class ;
+    rdfs:subClassOf vivo:Grant ;
+    rdfs:label "Beca de investigación o formación"@es ,
+               "Research or Training Scholarship"@en ;
+    rdfs:comment "Beca otorgada por un organismo financiador (UNLP, CONICET, CIC, CIN, etc.) a un estudiante o investigador."@es ,
+                 "Fellowship or scholarship awarded by a funding agency to a student or researcher."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+# =============================================================================
+# Local Object Properties (mem:)
+# =============================================================================
+
+mem:relatedProject
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:relation ;
+    rdfs:range vivo:Project ;
+    rdfs:label "proyecto relacionado"@es ,
+               "related project"@en ;
+    rdfs:comment "Vincula una publicación, tesis o beca con un proyecto de investigación."@es ,
+                 "Links a publication, thesis, or scholarship to a research project."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:relatedThesis
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:relation ;
+    rdfs:range bibo:Thesis ;
+    rdfs:label "tesis relacionada"@es ,
+               "related thesis"@en ;
+    rdfs:comment "Vincula una publicación o beca con una tesis."@es ,
+                 "Links a publication or scholarship to a thesis."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:selfArchivingUrl
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf rdfs:seeAlso ;
+    rdfs:domain bibo:Document ;
+    rdfs:label "URL de autoarchivo"@es ,
+               "self-archiving URL"@en ;
+    rdfs:comment "Enlace al depósito de acceso abierto o autoarchivo (p. ej. SEDICI) de una publicación."@es ,
+                 "Link to the open-access or self-archiving repository copy (e.g., SEDICI) of a publication."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+# =============================================================================
+# Local Datatype Properties (mem:)
+# =============================================================================
+
+# --- Member properties ---
+
+mem:highestDegree
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:ResearchMember ;
+    rdfs:range xsd:string ;
+    rdfs:label "título máximo"@es ,
+               "highest academic degree"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:coursesAtUNLP
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:ResearchMember ;
+    rdfs:range xsd:string ;
+    rdfs:label "cátedras en UNLP"@es ,
+               "courses taught at UNLP"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:incentivesCategory
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:ResearchMember ;
+    rdfs:range xsd:string ;
+    rdfs:label "categoría de incentivos"@es ,
+               "incentives program category"@en ;
+    rdfs:comment "Categoría en el Programa de Incentivos a Docentes Investigadores (I–V)."@es ,
+                 "Category in the Argentine University Research Incentives Program (I–V)."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:sicadiCategory
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:ResearchMember ;
+    rdfs:range xsd:string ;
+    rdfs:label "categoría SICADI"@es ,
+               "SICADI category"@en ;
+    rdfs:comment "Categoría en el Sistema de Categorización de Docentes Investigadores de la UNLP (SICADI)."@es ,
+                 "Category in the UNLP Researcher Categorization System (SICADI)."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:affiliationsText
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:ResearchMember ;
+    rdfs:range xsd:string ;
+    rdfs:label "afiliaciones (texto)"@es ,
+               "affiliations (free text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+# --- Publication properties ---
+
+mem:bibtexType
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Document ;
+    rdfs:range xsd:string ;
+    rdfs:label "tipo BibTeX"@es ,
+               "BibTeX entry type"@en ;
+    rdfs:comment "Tipo original de entrada BibTeX (article, inproceedings, book, etc.)."@es ,
+                 "Original BibTeX entry type (article, inproceedings, book, etc.)."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:ranking
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Document ;
+    rdfs:range xsd:string ;
+    rdfs:label "ranking de publicación"@es ,
+               "publication ranking"@en ;
+    rdfs:comment "Clasificación de calidad de la revista o conferencia (p. ej. Q1, CORE A)."@es ,
+                 "Quality ranking of the journal or venue (e.g., Q1, CORE A)."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:authorListText
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Document ;
+    rdfs:range xsd:string ;
+    rdfs:label "lista de autores (texto)"@es ,
+               "author list (text)"@en ;
+    rdfs:comment "Cadena completa de autores tal como figura en el registro bibliográfico, incluyendo coautores externos."@es ,
+                 "Complete author string as recorded in the bibliographic entry, including external co-authors."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:editorText
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Document ;
+    rdfs:range xsd:string ;
+    rdfs:label "editores (texto)"@es ,
+               "editors (text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:series
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Document ;
+    rdfs:range xsd:string ;
+    rdfs:label "serie editorial"@es ,
+               "publication series"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+# --- Project properties ---
+
+mem:projectCode
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dcterms:identifier ;
+    rdfs:domain vivo:Project ;
+    rdfs:range xsd:string ;
+    rdfs:label "código de proyecto"@es ,
+               "project code"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:responsibleGroup
+    a owl:DatatypeProperty ;
+    rdfs:domain vivo:Project ;
+    rdfs:range xsd:string ;
+    rdfs:label "grupo responsable"@es ,
+               "responsible group"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:fundingAmount
+    a owl:DatatypeProperty ;
+    rdfs:domain vivo:Project ;
+    rdfs:range xsd:string ;
+    rdfs:label "monto financiado"@es ,
+               "funding amount"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:directorText
+    a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "director (texto)"@es ,
+               "director (text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:coDirectorText
+    a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "codirector (texto)"@es ,
+               "co-director (text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:otherAdvisorsText
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Thesis ;
+    rdfs:range xsd:string ;
+    rdfs:label "otros directores o asesores (texto)"@es ,
+               "other advisors (text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+# --- Thesis & Scholarship properties ---
+
+mem:academicCareer
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Thesis ;
+    rdfs:range xsd:string ;
+    rdfs:label "carrera académica"@es ,
+               "academic program"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:thesisLevel
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Thesis ;
+    rdfs:range xsd:string ;
+    rdfs:label "nivel de tesis"@es ,
+               "thesis level"@en ;
+    rdfs:comment "Nivel académico de la tesis (p. ej. Doctorado, Maestría, Grado)."@es ,
+                 "Academic level of the thesis (e.g., PhD, Masters, Undergraduate)."@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:progressPercentage
+    a owl:DatatypeProperty ;
+    rdfs:domain bibo:Thesis ;
+    rdfs:range xsd:integer ;
+    rdfs:label "porcentaje de avance"@es ,
+               "progress percentage"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:studentText
+    a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "tesista o becario (texto)"@es ,
+               "student or fellow (text)"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .
+
+mem:scholarshipType
+    a owl:DatatypeProperty ;
+    rdfs:domain mem:Scholarship ;
+    rdfs:range xsd:string ;
+    rdfs:label "tipo de beca"@es ,
+               "scholarship type"@en ;
+    rdfs:isDefinedBy <https://sw.lifia.ar/memorias/ontology> .

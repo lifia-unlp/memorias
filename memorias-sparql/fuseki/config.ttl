@@ -1,0 +1,38 @@
+@prefix :        <#> .
+@prefix fuseki:  <http://jena.apache.org/fuseki#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ja:      <http://jena.hpl.hp.com/2005/11/Assembler#> .
+@prefix tdb2:    <http://jena.apache.org/2016/tdb#> .
+@prefix rdfsds:  <http://jena.apache.org/2020/rdfs#> .
+
+# =============================================================================
+# Apache Jena Fuseki 6.4.0 Configuration — Memorias LIFIA
+# Internal-only triplestore (never exposed directly; fronted by FastAPI gateway)
+# =============================================================================
+
+[] rdf:type fuseki:Server ;
+   ja:context [ ja:cxtName "arq:queryTimeout" ; ja:cxtValue "20000" ] ;
+   fuseki:services ( :memoriasService ) .
+
+:memoriasService rdf:type fuseki:Service ;
+    fuseki:name "memorias" ;
+    fuseki:endpoint [
+        fuseki:operation fuseki:query ;
+        fuseki:name "query" ;
+    ] ;
+    fuseki:endpoint [
+        fuseki:operation fuseki:gsp-rw ;
+        fuseki:name "data" ;
+    ] ;
+    fuseki:dataset :rdfsDataset .
+
+# RDFS inference layer over TDB2 using memorias.ttl TBox axioms
+:rdfsDataset rdf:type rdfsds:DatasetRDFS ;
+    rdfsds:rdfsSchemaFile "/fuseki/ontology/memorias.ttl" ;
+    rdfsds:dataset :tdb2Dataset .
+
+# Persistent TDB2 storage with unionDefaultGraph enabled
+:tdb2Dataset rdf:type tdb2:DatasetTDB2 ;
+    tdb2:location "/fuseki/databases/memorias" ;
+    tdb2:unionDefaultGraph true .

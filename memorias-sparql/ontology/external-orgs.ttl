@@ -1,0 +1,63 @@
+@prefix res:     <https://sw.lifia.ar/memorias/resource/> .
+@prefix vivo:    <http://vivoweb.org/ontology/core#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+
+# =============================================================================
+# Canonical Organizations & External Linked Data Alignment (ROR / Wikidata)
+# =============================================================================
+
+<https://sw.lifia.ar/memorias/resource/organization/lifia>
+    a vivo:Laboratory , vivo:ResearchOrganization , foaf:Organization ;
+    rdfs:label "LIFIA — Laboratorio de Investigación y Formación en Informática Avanzada"@es ,
+               "LIFIA — Laboratory for Research and Training in Advanced Informatics"@en ;
+    foaf:name "LIFIA" ;
+    foaf:homepage <https://www.lifia.info.unlp.edu.ar/> ;
+    dcterms:isPartOf <https://sw.lifia.ar/memorias/resource/organization/info-unlp> ;
+    rdfs:seeAlso <https://memorias.lifia.ar/> .
+
+<https://sw.lifia.ar/memorias/resource/organization/info-unlp>
+    a vivo:AcademicDepartment , foaf:Organization ;
+    rdfs:label "Facultad de Informática — UNLP"@es ,
+               "School of Computer Science — UNLP"@en ;
+    foaf:name "Facultad de Informática (UNLP)" ;
+    foaf:homepage <https://www.info.unlp.edu.ar/> ;
+    dcterms:isPartOf <https://sw.lifia.ar/memorias/resource/organization/unlp> .
+
+<https://sw.lifia.ar/memorias/resource/organization/unlp>
+    a vivo:University , vivo:FundingOrganization , foaf:Organization ;
+    rdfs:label "Universidad Nacional de La Plata"@es ,
+               "National University of La Plata"@en ;
+    foaf:name "UNLP" ;
+    foaf:homepage <https://unlp.edu.ar/> ;
+    owl:sameAs <https://ror.org/01tjs6929> ,
+               <http://www.wikidata.org/entity/Q784171> .
+
+<https://sw.lifia.ar/memorias/resource/organization/conicet>
+    a vivo:ResearchOrganization , vivo:FundingOrganization , foaf:Organization ;
+    rdfs:label "Consejo Nacional de Investigaciones Científicas y Técnicas"@es ,
+               "National Scientific and Technical Research Council"@en ;
+    foaf:name "CONICET" ;
+    foaf:homepage <https://www.conicet.gov.ar/> ;
+    owl:sameAs <https://ror.org/03cqe8w59> ,
+               <http://www.wikidata.org/entity/Q5139886> .
+
+<https://sw.lifia.ar/memorias/resource/organization/cic>
+    a vivo:ResearchOrganization , vivo:FundingOrganization , foaf:Organization ;
+    rdfs:label "Comisión de Investigaciones Científicas de la Provincia de Buenos Aires"@es ,
+               "Scientific Research Commission of the Province of Buenos Aires"@en ;
+    foaf:name "CIC" ;
+    foaf:homepage <https://www.cic.gba.gob.ar/> ;
+    owl:sameAs <https://ror.org/02s7sax82> ,
+               <http://www.wikidata.org/entity/Q5779532> .
+
+<https://sw.lifia.ar/memorias/resource/organization/agencia-idi>
+    a vivo:FundingOrganization , foaf:Organization ;
+    rdfs:label "Agencia Nacional de Promoción de la Investigación, el Desarrollo Tecnológico y la Innovación"@es ,
+               "National Agency for the Promotion of Research, Technological Development and Innovation"@en ;
+    foaf:name "Agencia I+D+i (ANPCyT)" ;
+    foaf:homepage <https://www.argentina.gob.ar/ciencia/agencia> ;
+    owl:sameAs <http://www.wikidata.org/entity/Q85655938> ,
+               <http://www.wikidata.org/entity/Q5659837> .

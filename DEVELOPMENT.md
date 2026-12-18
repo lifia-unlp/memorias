@@ -267,3 +267,17 @@ To run the full suite of email service tests locally, navigate to `memorias-web`
 npx vitest run src/lib/__tests__/email.test.ts
 ```
 
+---
+
+## 🔗 8. Memorias SPARQL & Linked Open Data (`memorias-sparql`)
+
+The workspace also includes **[memorias-sparql](memorias-sparql/README.md)**, a standalone Python/FastAPI + Apache Jena Fuseki 6.4.0 service publishing public Memorias entities as Linked Open Data (VIVO-ISF / FOAF / BIBO / DCTerms / SKOS) with content negotiation and a YASGUI workbench.
+
+```bash
+cd memorias-sparql
+uv sync
+uv run pytest -v
+uv run ruff check src tests
+```
+
+

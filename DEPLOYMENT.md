@@ -297,3 +297,15 @@ docker exec -i memorias-db pg_restore -U postgres -d memorias --clean --no-owner
 ```
 - `--clean`: Drops database objects before recreating them.
 - `--no-owner`: Prevents setting table ownership constraints.
+
+---
+
+## 🔗 Step 10: Deploying the SPARQL & Linked Open Data Service (`memorias-sparql`)
+
+The `memorias-sparql/` module runs as an independent containerized stack (Apache Jena Fuseki `6.4.0` + FastAPI read-only gateway + hourly ETL sync worker) exposed behind Nginx Proxy Manager via a Custom Location (`/memorias` on `sw.lifia.ar`).
+
+See **[memorias-sparql/README.md](memorias-sparql/README.md)** for:
+1. Creating the least-privilege PostgreSQL read-only user (`memorias-sparql/scripts/create-readonly-user.sql`).
+2. Launching `memorias-sparql/docker-compose.yml`.
+3. Configuring the `/memorias` Custom Location in Nginx Proxy Manager and triggering manual ETL syncs.
+

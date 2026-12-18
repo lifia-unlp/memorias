@@ -1,0 +1,194 @@
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix mem:     <https://sw.lifia.ar/memorias/ontology#> .
+@prefix vivo:    <http://vivoweb.org/ontology/core#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# SHACL Validation Shapes for Memorias Linked Data Graph
+# =============================================================================
+
+mem:ResearchMemberShape
+    a sh:NodeShape ;
+    sh:targetClass mem:ResearchMember ;
+    sh:property [
+        sh:path foaf:name ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "Every ResearchMember must have a foaf:name." ;
+    ] ;
+    sh:property [
+        sh:path foaf:givenName ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path foaf:familyName ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path foaf:isPrimaryTopicOf ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^https://memorias\\.lifia\\.ar/members/" ;
+        sh:message "Every ResearchMember must link via foaf:isPrimaryTopicOf to its memorias-web page." ;
+    ] ;
+    sh:property [
+        sh:path vivo:orcidId ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" ;
+        sh:message "vivo:orcidId must follow the 0000-0000-0000-000X format." ;
+    ] ;
+    sh:property [
+        sh:path foaf:mbox ;
+        sh:maxCount 0 ;
+        sh:message "Email addresses (foaf:mbox) must not be published." ;
+    ] ;
+    sh:property [
+        sh:path dcterms:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+mem:PublicationShape
+    a sh:NodeShape ;
+    sh:targetClass bibo:AcademicArticle ,
+                   bibo:ConferencePaper ,
+                   bibo:Book ,
+                   bibo:BookSection ,
+                   bibo:Report ,
+                   bibo:Proceedings ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path dcterms:issued ;
+        sh:minCount 1 ;
+        sh:datatype xsd:gYear ;
+    ] ;
+    sh:property [
+        sh:path foaf:isPrimaryTopicOf ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^https://memorias\\.lifia\\.ar/publications/" ;
+    ] ;
+    sh:property [
+        sh:path bibo:doi ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^10\\.[0-9]{4,9}/\\S+$" ;
+        sh:message "bibo:doi must be a normalized DOI identifier (without https://doi.org/ prefix)." ;
+    ] ;
+    sh:property [
+        sh:path dcterms:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+mem:ProjectShape
+    a sh:NodeShape ;
+    sh:targetClass vivo:Project ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path foaf:isPrimaryTopicOf ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^https://memorias\\.lifia\\.ar/projects/" ;
+    ] ;
+    sh:property [
+        sh:path dcterms:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+mem:ThesisShape
+    a sh:NodeShape ;
+    sh:targetClass bibo:Thesis ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path foaf:isPrimaryTopicOf ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^https://memorias\\.lifia\\.ar/theses/" ;
+    ] ;
+    sh:property [
+        sh:path mem:progressPercentage ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 100 ;
+    ] ;
+    sh:property [
+        sh:path dcterms:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+mem:ScholarshipShape
+    a sh:NodeShape ;
+    sh:targetClass mem:Scholarship ;
+    sh:property [
+        sh:path dcterms:title ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+    sh:property [
+        sh:path foaf:isPrimaryTopicOf ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^https://memorias\\.lifia\\.ar/scholarships/" ;
+    ] ;
+    sh:property [
+        sh:path dcterms:modified ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+    ] .
+
+mem:DateTimeIntervalShape
+    a sh:NodeShape ;
+    sh:targetClass vivo:DateTimeInterval ;
+    sh:property [
+        sh:path vivo:start ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+    ] ;
+    sh:property [
+        sh:path vivo:end ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+    ] .
+
+mem:AuthorshipShape
+    a sh:NodeShape ;
+    sh:targetClass vivo:Authorship ;
+    sh:property [
+        sh:path vivo:relates ;
+        sh:minCount 2 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Every vivo:Authorship must link at least a Publication and a Member." ;
+    ] .
+
+mem:TopicShape
+    a sh:NodeShape ;
+    sh:targetClass skos:Concept ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+    ] .
