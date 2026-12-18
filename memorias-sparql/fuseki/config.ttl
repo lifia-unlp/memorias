@@ -4,7 +4,6 @@
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix ja:      <http://jena.hpl.hp.com/2005/11/Assembler#> .
 @prefix tdb2:    <http://jena.apache.org/2016/tdb#> .
-@prefix rdfsds:  <http://jena.apache.org/2020/rdfs#> .
 
 # =============================================================================
 # Apache Jena Fuseki 6.4.0 Configuration — Memorias LIFIA
@@ -28,9 +27,9 @@
     fuseki:dataset :rdfsDataset .
 
 # RDFS inference layer over TDB2 using memorias.ttl TBox axioms
-:rdfsDataset rdf:type rdfsds:DatasetRDFS ;
-    rdfsds:rdfsSchemaFile "/fuseki/ontology/memorias.ttl" ;
-    rdfsds:dataset :tdb2Dataset .
+:rdfsDataset rdf:type ja:DatasetRDFS ;
+    ja:rdfsSchema <file:/fuseki/ontology/memorias.ttl> ;
+    ja:dataset :tdb2Dataset .
 
 # Persistent TDB2 storage with unionDefaultGraph enabled
 :tdb2Dataset rdf:type tdb2:DatasetTDB2 ;
