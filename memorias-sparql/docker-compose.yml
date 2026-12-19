@@ -3,8 +3,6 @@ services:
     image: cientopolis/memorias-fuseki:latest
     container_name: memorias-fuseki
     restart: unless-stopped
-    volumes:
-      - fuseki-data:/fuseki/databases
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3030/$$/ping || exit 1"]
       interval: 10s
@@ -43,9 +41,6 @@ services:
     networks:
       - db-network
       - sparql-internal
-
-volumes:
-  fuseki-data:
 
 networks:
   sparql-internal:

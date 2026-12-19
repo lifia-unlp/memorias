@@ -9,7 +9,12 @@ from pathlib import Path
 
 from memorias_sparql.config import Settings
 from memorias_sparql.etl.db import compute_db_fingerprint, extract_from_postgres
-from memorias_sparql.etl.loader import load_ontology_graph, put_named_graph, sync_all
+from memorias_sparql.etl.loader import (
+    is_fuseki_empty,
+    load_ontology_graph,
+    put_named_graph,
+    sync_all,
+)
 from memorias_sparql.etl.mapper import MemoriasRdfMapper
 from memorias_sparql.etl.void import build_void_graph
 
@@ -17,25 +22,32 @@ logger = logging.getLogger(__name__)
 
 
 def run_watch_loop(settings: Settings, *, max_cycles: int | None = None) -> None:
-    """Run sync_all periodically every settings.sync_interval_seconds, skipping unchanged DB."""
+    """Run sync_all periodically, skipping unchanged DB unless Fuseki restarted empty."""
     cycle = 0
     last_fingerprint: str | None = None
     while max_cycles is None or cycle < max_cycles:
         cycle += 1
         try:
             fingerprint = compute_db_fingerprint(settings.database_url)
-            if last_fingerprint is not None and fingerprint == last_fingerprint:
+            fuseki_empty = is_fuseki_empty(settings.fuseki_query_url)
+            if (
+                not fuseki_empty
+                and last_fingerprint is not None
+                and fingerprint == last_fingerprint
+            ):
                 logger.info(
                     "ETL sync #%d skipped: no database changes detected (fingerprint=%s)",
                     cycle,
                     fingerprint[:12],
                 )
             else:
+                reason = "fuseki empty" if fuseki_empty else "changes detected"
                 stats = sync_all(settings)
                 last_fingerprint = fingerprint
                 logger.info(
-                    "ETL sync #%d succeeded (fingerprint=%s): %s",
+                    "ETL sync #%d succeeded (%s, fingerprint=%s): %s",
                     cycle,
+                    reason,
                     fingerprint[:12],
                     json.dumps(stats),
                 )

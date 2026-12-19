@@ -50,6 +50,27 @@ def put_named_graph(
         return resp
 
 
+def is_fuseki_empty(
+    query_url: str,
+    *,
+    timeout: float = 10.0,
+    client: httpx.Client | None = None,
+) -> bool:
+    """Return True if Fuseki's default graph currently has no triples (e.g. after restart)."""
+    query = b"ASK { ?s ?p ?o }"
+    headers = {
+        "Content-Type": "application/sparql-query",
+        "Accept": "application/sparql-results+json",
+    }
+    if client is not None:
+        resp = client.post(query_url, content=query, headers=headers)
+    else:
+        with httpx.Client(timeout=timeout) as managed_client:
+            resp = managed_client.post(query_url, content=query, headers=headers)
+    resp.raise_for_status()
+    return not bool(resp.json().get("boolean", False))
+
+
 def put_default_graph(
     gsp_url: str,
     graph: Graph,

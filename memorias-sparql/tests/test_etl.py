@@ -7,7 +7,7 @@ from rdflib.namespace import DCTERMS, FOAF, OWL, RDF, RDFS, SKOS, VOID, XSD
 
 from memorias_sparql.config import Settings
 from memorias_sparql.etl import cli, db
-from memorias_sparql.etl.loader import put_default_graph, put_named_graph
+from memorias_sparql.etl.loader import is_fuseki_empty, put_default_graph, put_named_graph
 from memorias_sparql.etl.mapper import BIBO, VIVO, MemoriasRdfMapper
 from memorias_sparql.etl.models import ExtractedDataset
 from memorias_sparql.etl.void import build_void_graph
@@ -231,13 +231,28 @@ def test_put_default_graph_sends_default_param(sample_dataset: ExtractedDataset)
     assert "default=" in captured_url[0]
 
 
+def test_is_fuseki_empty() -> None:
+    empty_client = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={"boolean": False}))
+    )
+    non_empty_client = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={"boolean": True}))
+    )
+    assert is_fuseki_empty("http://fuseki:3030/memorias/query", client=empty_client) is True
+    assert is_fuseki_empty("http://fuseki:3030/memorias/query", client=non_empty_client) is False
+
+
 def test_watch_loop_skips_sync_when_fingerprint_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fingerprints = iter(["fp-aaa", "fp-aaa", "fp-bbb"])
+    fingerprints = iter(["fp-aaa", "fp-aaa", "fp-aaa", "fp-bbb"])
+    # Cycle 1: empty -> sync; Cycle 2: non-empty & same fp -> skip;
+    # Cycle 3: Fuseki restarted empty & same fp -> re-sync; Cycle 4: new fp -> sync
+    empty_states = iter([True, False, True, False])
     sync_calls: list[int] = []
 
     monkeypatch.setattr(cli, "compute_db_fingerprint", lambda _url: next(fingerprints))
+    monkeypatch.setattr(cli, "is_fuseki_empty", lambda _url: next(empty_states))
     monkeypatch.setattr(
         cli,
         "sync_all",
@@ -245,5 +260,5 @@ def test_watch_loop_skips_sync_when_fingerprint_unchanged(
     )
     monkeypatch.setattr(cli.time, "sleep", lambda _secs: None)
 
-    cli.run_watch_loop(Settings(sync_interval_seconds=1), max_cycles=3)
-    assert len(sync_calls) == 2
+    cli.run_watch_loop(Settings(sync_interval_seconds=1), max_cycles=4)
+    assert len(sync_calls) == 3

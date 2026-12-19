@@ -3,11 +3,10 @@
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix ja:      <http://jena.hpl.hp.com/2005/11/Assembler#> .
-@prefix tdb2:    <http://jena.apache.org/2016/tdb#> .
 
 # =============================================================================
 # Apache Jena Fuseki 6.4.0 Configuration — Memorias LIFIA
-# Internal-only triplestore (never exposed directly; fronted by FastAPI gateway)
+# Internal-only in-memory triplestore (TIM + RDFS inference, zero disk growth)
 # =============================================================================
 
 [] rdf:type fuseki:Server ;
@@ -26,12 +25,9 @@
     ] ;
     fuseki:dataset :rdfsDataset .
 
-# RDFS inference layer over TDB2 using memorias.ttl TBox axioms
+# RDFS inference layer over transactional in-memory dataset (TIM)
 :rdfsDataset rdf:type ja:DatasetRDFS ;
     ja:rdfsSchema <file:/fuseki/ontology/memorias.ttl> ;
-    ja:dataset :tdb2Dataset .
+    ja:dataset :memDataset .
 
-# Persistent TDB2 storage with unionDefaultGraph enabled
-:tdb2Dataset rdf:type tdb2:DatasetTDB2 ;
-    tdb2:location "/fuseki/databases/memorias" ;
-    tdb2:unionDefaultGraph true .
+:memDataset rdf:type ja:MemoryDataset .
