@@ -218,4 +218,6 @@ Este documento define las reglas exactas de transformación que ejecutará el ET
 | `https://sw.lifia.ar/memorias/graph/data` | Instancias generadas por el ETL desde PostgreSQL | Reemplazo atómico cada 1 hora + manual |
 | `https://sw.lifia.ar/memorias/graph/void` | Metadata VoID del dataset (conteos y timestamp de última sincronización) | Reemplazo atómico al finalizar cada ETL |
 
-Fuseki se configura con `tdb2:unionDefaultGraph true` para que las consultas al grafo por defecto vean todos los grafos unificados, manteniendo además la posibilidad didáctica de consultar grafos nombrados con `GRAPH <...>`.
+| Grafo por defecto (`?default`) | Unión materializada (`ontology` + `data` + `void`) | Reemplazo atómico en cada ETL |
+
+Fuseki corre en memoria (`ja:MemoryDataset`) envuelto por `ja:DatasetRDFS` (`ontology/memorias.ttl`). Al publicar tanto los 3 *named graphs* como su unión en el grafo por defecto (`?default`), las consultas estándar sin `GRAPH` y las consultas didácticas con `GRAPH <...>` cuentan ambas con inferencia RDFS en vivo.

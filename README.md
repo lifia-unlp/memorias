@@ -59,6 +59,7 @@ graph TD
 ### Module Breakdown:
 1. **[memorias-web](file:///Users/casco/Development/memorias-migration-antigrativy/memorias-web)**: The primary research portal web application. Built with Next.js (TypeScript), Material UI design system, Prisma ORM, and PostgreSQL.
 2. **[memorias-copilot](file:///Users/casco/Development/memorias-migration-antigrativy/memorias-copilot)**: The intelligent research assistant. Built with Python FastAPI, Astral `uv`, and OpenAI API as the backend, and standard ES-Module Vanilla JS/CSS as the front-end chat interface.
+3. **[memorias-sparql](file:///Users/casco/Development/memorias-migration-antigrativy/memorias-sparql)**: The Linked Open Data & SPARQL 1.1 service (`https://sw.lifia.ar/memorias/`). Built with Python FastAPI, `rdflib`, and Apache Jena Fuseki 6.4.0 (in-memory `ja:MemoryDataset` + RDFS inference), providing content negotiation (`303 See Other`), VIVO-ISF/FOAF/BIBO mapping, VoID metadata, and a YASGUI workbench with Semantic Web course examples.
 
 ---
 

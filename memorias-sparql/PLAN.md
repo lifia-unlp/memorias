@@ -87,10 +87,11 @@ graph LR
 
 ### Fase 5 — Dockerización, despliegue y documentación ✅
 **Objetivo**: integrar `memorias-sparql` en el flujo de desarrollo y producción del monorepo.
-- [x] Crear `Dockerfile`, `fuseki/Dockerfile` (Apache Jena Fuseki `6.4.0` + Java 21), `fuseki/config.ttl` (TDB2 + `rdfsds:DatasetRDFS` + timeout 20s) y `docker-compose.yml` con aislamiento de redes (`sparql-internal`, `proxy-network`, `db-network`) y servicio `memorias-sparql-sync` (`memorias-etl watch` horario + manual).
+- [x] Crear `Dockerfile`, `fuseki/Dockerfile` (Apache Jena Fuseki `6.4.0` + Java 21), `fuseki/config.ttl` (`ja:MemoryDataset` en memoria + `ja:DatasetRDFS` + timeout 20s) y `docker-compose.yml` con imágenes de Docker Hub (`cientopolis/memorias-sparql:latest` y `cientopolis/memorias-fuseki:latest`), aislamiento de redes (`sparql-internal`, `proxy-network`, `db-network`) y servicio `memorias-sparql-sync` (`memorias-etl watch` horario con fingerprint SHA-256 + detección de Fuseki vacío + `memorias-etl sync` manual).
+- [x] Crear pipeline CI/CD (`.github/workflows/publish-sparql-docker.yml`, `linux/amd64`) con smoke test automatizado (`scripts/smoke-test-fuseki.sh`) que valida `pytest`, `ruff`, arranque real de Fuseki 6.4.0 e inferencia RDFS antes de publicar en Docker Hub.
 - [x] Crear script SQL de usuario PostgreSQL de solo lectura con permisos mínimos a nivel de tabla/columna (`scripts/create-readonly-user.sql`).
-- [x] Documentar desarrollo local, despliegue, Custom Location `/memorias` en NPM y verificación post-despliegue en `memorias-sparql/README.md`, `DEVELOPMENT.md` y `DEPLOYMENT.md`.
-- [ ] Verificación end-to-end contra la instancia Docker real de PostgreSQL + Fuseki + NPM en el servidor.
+- [x] Documentar desarrollo local, despliegue, Custom Location `/memorias` en NPM y verificación post-despliegue en `memorias-sparql/README.md`, `README.md`, `DEVELOPMENT.md` y `DEPLOYMENT.md`.
+- [x] Verificación end-to-end en producción en `https://sw.lifia.ar/memorias/` (PostgreSQL `memorias_ro` + Fuseki 6.4.0 en memoria + Gateway FastAPI + NPM).
 
 ---
 
@@ -124,6 +125,6 @@ memorias-sparql/
 
 ---
 
-## 5. Próximo Paso Inmediato
+## 5. Estado del Proyecto
 
-Desplegar y verificar end-to-end en el servidor siguiendo [memorias-sparql/README.md](README.md): crear el usuario `memorias_ro`, levantar `docker compose up -d --build`, configurar la Custom Location `/memorias` en NPM sobre `sw.lifia.ar` y ejecutar los `curl` de verificación.
+**Todas las fases (0–5) completadas.** El servicio se encuentra desplegado y operativo en producción en `https://sw.lifia.ar/memorias/`, con sincronización horaria automática condicionada por fingerprint de BD, auto-repoblado si Fuseki reinicia vacío, y publicación automatizada en Docker Hub validada con `pytest`, `pyshacl` y `scripts/smoke-test-fuseki.sh`.

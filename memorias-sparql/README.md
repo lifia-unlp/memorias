@@ -28,6 +28,9 @@ uv run pytest -v
 # Linter
 uv run ruff check src tests
 
+# Smoke test real de Fuseki 6.4.0 + inferencia RDFS (requiere Docker local)
+bash scripts/smoke-test-fuseki.sh
+
 # Levantar el servidor FastAPI en modo desarrollo
 uv run uvicorn memorias_sparql.server.app:app --reload --port 8001
 
@@ -40,7 +43,7 @@ uv run memorias-etl export --include-ontology --output output/memorias.ttl
 El flujo es idéntico al de `memorias-web` y `memorias-copilot`: las imágenes se publican en Docker Hub con GitHub Actions y en la VM solo se necesitan `docker-compose.yml` y `.env`.
 
 ### 1. Publicar las imágenes en Docker Hub
-Ejecutar manualmente en GitHub Actions el workflow **Publish SPARQL to Docker Hub** (`.github/workflows/publish-sparql-docker.yml`), que construye y sube (multi-arch `amd64`/`arm64`):
+Ejecutar manualmente en GitHub Actions el workflow **Publish SPARQL to Docker Hub** (`.github/workflows/publish-sparql-docker.yml`). Primero ejecuta el job `smoke-test` (`pytest`, `ruff` y `scripts/smoke-test-fuseki.sh`) y, si pasa, construye y sube (`linux/amd64`):
 - `cientopolis/memorias-sparql:latest`
 - `cientopolis/memorias-fuseki:latest`
 
@@ -62,9 +65,9 @@ docker compose up -d
 ```
 
 Se levantan 3 servicios aislados por red:
-- `memorias-fuseki` (red `sparql-internal`, sin puertos expuestos): Apache Jena Fuseki `6.4.0` con TDB2 + razonador RDFS sobre `ontology/memorias.ttl`.
+- `memorias-fuseki` (red `sparql-internal`, sin puertos expuestos ni volumen en disco): Apache Jena Fuseki `6.4.0` con `ja:MemoryDataset` (en memoria, sin crecimiento ni compactación en disco) + razonador `ja:DatasetRDFS` sobre `ontology/memorias.ttl`.
 - `memorias-sparql` (redes `proxy-network` + `sparql-internal`, puerto interno `8001`): gateway FastAPI de solo lectura + content negotiation + UI. Sin acceso a PostgreSQL.
-- `memorias-sparql-sync` (redes `db-network` + `sparql-internal`): ejecuta `memorias-etl watch` al arrancar y luego cada `SYNC_INTERVAL_SECONDS` (por defecto `3600` = 1 hora).
+- `memorias-sparql-sync` (redes `db-network` + `sparql-internal`): ejecuta `memorias-etl watch` al arrancar y luego cada `SYNC_INTERVAL_SECONDS` (por defecto `3600` = 1 hora). Compara un fingerprint SHA-256 de las tablas públicas para omitir subidas si no hubo cambios, y repuebla automáticamente si `memorias-fuseki` reinicia vacío.
 
 ### 3. Sincronización manual
 Para forzar una actualización inmediata del grafo sin esperar al ciclo horario:
